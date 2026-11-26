@@ -1,0 +1,12 @@
+{
+  "domain": "prosys",
+  "name": "Risco ProSYS (ACM)",
+  "codeowners": ["@Orange-Hello"],
+  "config_flow": true,
+  "documentation": "https://github.com/Orange-Hello/prosys-acm-ha",
+  "integration_type": "hub",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/Orange-Hello/prosys-acm-ha/issues",
+  "requirements": [],
+  "version": "1.0.0"
+}

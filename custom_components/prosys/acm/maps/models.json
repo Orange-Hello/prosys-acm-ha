@@ -1,0 +1,12 @@
+{
+  "_comment": "Panel models recognised by the version prefix of SOAP command 113. status: fact = verified on hardware, hypothesis = not tested on hardware.",
+  "models": {
+    "RP116": {"name": "ProSYS 16", "zones": 16, "partitions": 4, "status": "fact",
+              "evidence": "verified on hardware (FW 7.31): 16 zones, 4 partition labels"},
+    "RP140": {"name": "ProSYS 40", "zones": 40, "partitions": 4, "status": "hypothesis",
+              "evidence": "not tested on hardware: 40 zones, 4 partition labels; same layout assumed as ProSYS 16 / 128"},
+    "RP128": {"name": "ProSYS 128", "zones": 128, "partitions": 8, "status": "fact",
+              "evidence": "verified on hardware (FW 7.31): 128 zones, 8 partition labels, 8 partition pairs in block 18, all commands"}
+  },
+  "aliases": {"UP116": "RP116", "UP140": "RP140", "UP128": "RP128"}
+}

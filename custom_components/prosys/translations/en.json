@@ -1,0 +1,197 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Risco ProSYS (ACM)",
+        "description": "ACM address plus the Remote ID and remote access code from the ACM configuration. Control is off by default (read only). Disable the integration before programming the panel with RiscoUD.",
+        "data": {
+          "host": "ACM IP address",
+          "port": "Port (web services)",
+          "remote_id": "Remote ID (4 digits)",
+          "access_code": "Remote access code (4 digits)",
+          "control": "Allow control (arming, bypass, clock)"
+        },
+        "data_description": {
+          "remote_id": "Required in every request, but the panel does not verify it (any 4 digits work). Only the remote access code protects the connection.",
+          "access_code": "Verified by the panel. 4 digits, no lockout after wrong attempts: keep the ACM on a trusted network."
+        }
+      },
+      "control": {
+        "title": "Control",
+        "description": "A bypassed zone is not protected until the bypass is removed. Enable only if you need zone bypass from Home Assistant.",
+        "data": {
+          "allow_bypass": "Allow zone bypass from Home Assistant",
+          "user_code": "Code required in HA to arm/disarm (optional)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Remote access code",
+        "description": "The panel {name} rejected the remote access code (changed in the panel?). Enter the current Remote ID and remote access code from the ACM configuration.",
+        "data": {
+          "remote_id": "Remote ID (4 digits)",
+          "access_code": "Remote access code (4 digits)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot connect to the ACM",
+      "tls": "TLS error: the ACM requires TLS 1.0 (AES256-SHA), which may be disabled on this system",
+      "unknown_model": "Unsupported panel model",
+      "invalid_auth": "The panel rejected the remote access code"
+    },
+    "abort": {
+      "already_configured": "This panel is already configured",
+      "reauth_successful": "Remote access code updated"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "auto_clock_sync": "Set the panel clock automatically (when not set or off by > 2 min)",
+          "allow_bypass": "Allow zone bypass from Home Assistant"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "ac_power": {
+        "name": "AC power"
+      },
+      "battery_low": {
+        "name": "Battery"
+      },
+      "siren_active": {
+        "name": "Siren active"
+      },
+      "zone": {
+        "state_attributes": {
+          "zone": {
+            "name": "Zone"
+          },
+          "partition": {
+            "name": "Partition"
+          },
+          "zone_type": {
+            "name": "Zone type",
+            "state": {
+              "unused": "Unused",
+              "exit_entry_1": "Exit/Entry 1",
+              "exit_entry_2": "Exit/Entry 2",
+              "exit_open_entry": "Exit (open)/Entry",
+              "entry_follower": "Entry follower",
+              "instant": "Instant",
+              "interior_exit_entry_1": "Interior + Exit/Entry 1",
+              "interior_exit_entry_2": "Interior + Exit/Entry 2"
+            }
+          },
+          "armed": {
+            "name": "Armed"
+          },
+          "alarm": {
+            "name": "Alarm"
+          },
+          "bypassed": {
+            "name": "Bypassed"
+          },
+          "tamper": {
+            "name": "Tamper"
+          }
+        }
+      },
+      "tamper": {
+        "name": "Tamper"
+      },
+      "partition_ready": {
+        "name": "{partition} ready",
+        "state": {
+          "on": "Ready",
+          "off": "Not ready"
+        }
+      }
+    },
+    "switch": {
+      "bypass": {
+        "name": "Bypass {zone}"
+      }
+    },
+    "button": {
+      "sync_clock": {
+        "name": "Sync time with HA"
+      }
+    },
+    "alarm_control_panel": {
+      "partition": {
+        "state_attributes": {
+          "ready": {
+            "name": "Ready"
+          },
+          "partition": {
+            "name": "Partition"
+          }
+        }
+      }
+    },
+    "sensor": {
+      "exit_delay_1": {
+        "name": "Exit delay 1"
+      },
+      "exit_delay_2": {
+        "name": "Exit delay 2"
+      },
+      "entry_delay_1": {
+        "name": "Entry delay 1"
+      },
+      "entry_delay_2": {
+        "name": "Entry delay 2"
+      },
+      "bell_timeout": {
+        "name": "Siren timeout"
+      },
+      "ac_off_delay": {
+        "name": "AC loss report delay"
+      },
+      "troubles": {
+        "name": "Troubles",
+        "state_attributes": {
+          "count": {
+            "name": "Count"
+          },
+          "codes": {
+            "name": "Codes"
+          },
+          "raw": {
+            "name": "Raw data"
+          }
+        }
+      },
+      "bell_delay": {
+        "name": "Siren delay"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_code": {
+      "message": "Invalid code"
+    },
+    "not_ready": {
+      "message": "{partition} is not ready to arm. Open zones: {zones}. Close them or bypass them first."
+    },
+    "not_confirmed": {
+      "message": "The panel did not confirm the command within 10 s. Check the panel state."
+    },
+    "control_disabled": {
+      "message": "Control is disabled for this panel (read-only mode)."
+    },
+    "command_failed": {
+      "message": "Panel command failed: {error}"
+    },
+    "bypass_disabled": {
+      "message": "Zone bypass is disabled in the integration options."
+    },
+    "clock_busy": {
+      "message": "Clock synchronisation is already in progress."
+    }
+  }
+}

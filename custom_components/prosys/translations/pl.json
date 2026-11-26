@@ -1,0 +1,197 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Risco ProSYS (ACM)",
+        "description": "Adres modułu ACM oraz Remote ID i kod dostępu zdalnego z konfiguracji ACM. Sterowanie jest domyślnie wyłączone (tylko odczyt). Przed programowaniem centrali przez RiscoUD wyłącz integrację.",
+        "data": {
+          "host": "Adres IP ACM",
+          "port": "Port (web services)",
+          "remote_id": "Remote ID (4 cyfry)",
+          "access_code": "Kod dostępu zdalnego (4 cyfry)",
+          "control": "Zezwól na sterowanie (uzbrajanie, bypass, zegar)"
+        },
+        "data_description": {
+          "remote_id": "Wymagany w każdym zapytaniu, ale centrala go nie sprawdza (działają dowolne 4 cyfry). Połączenie chroni wyłącznie kod dostępu zdalnego.",
+          "access_code": "Sprawdzany przez centralę. 4 cyfry, bez blokady po błędnych próbach: trzymaj ACM w zaufanej sieci."
+        }
+      },
+      "control": {
+        "title": "Sterowanie",
+        "description": "Zbypassowana zona nie chroni do czasu zdjęcia bypassu. Włącz tylko, jeśli potrzebujesz bypassu zon z Home Assistant.",
+        "data": {
+          "allow_bypass": "Zezwól na bypass zon z Home Assistant",
+          "user_code": "Kod wymagany w HA do uzbrajania/rozbrajania (opcjonalny)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Kod dostępu zdalnego",
+        "description": "Centrala {name} odrzuciła kod dostępu zdalnego (zmieniony w centrali?). Wpisz aktualny Remote ID i kod dostępu zdalnego z konfiguracji ACM.",
+        "data": {
+          "remote_id": "Remote ID (4 cyfry)",
+          "access_code": "Kod dostępu zdalnego (4 cyfry)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Brak połączenia z ACM",
+      "tls": "Błąd TLS: ACM wymaga TLS 1.0 (AES256-SHA), który może być wyłączony w tym systemie",
+      "unknown_model": "Nieobsługiwany model centrali",
+      "invalid_auth": "Centrala odrzuciła kod dostępu zdalnego"
+    },
+    "abort": {
+      "already_configured": "Ta centrala jest już skonfigurowana",
+      "reauth_successful": "Kod dostępu zdalnego zaktualizowany"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "auto_clock_sync": "Automatycznie ustawiaj zegar centrali (gdy nieustawiony lub różnica > 2 min)",
+          "allow_bypass": "Zezwól na bypass zon z Home Assistant"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "ac_power": {
+        "name": "Zasilanie AC"
+      },
+      "battery_low": {
+        "name": "Akumulator"
+      },
+      "siren_active": {
+        "name": "Syrena aktywna"
+      },
+      "zone": {
+        "state_attributes": {
+          "zone": {
+            "name": "Zona"
+          },
+          "partition": {
+            "name": "Partycja"
+          },
+          "zone_type": {
+            "name": "Typ zony",
+            "state": {
+              "unused": "Nieużywana",
+              "exit_entry_1": "Wejście/wyjście 1",
+              "exit_entry_2": "Wejście/wyjście 2",
+              "exit_open_entry": "Wyjście (otwarcie)/wejście",
+              "entry_follower": "Wejście nadążna",
+              "instant": "Natychmiastowa",
+              "interior_exit_entry_1": "Wewnętrzna + wejście/wyjście 1",
+              "interior_exit_entry_2": "Wewnętrzna + wejście/wyjście 2"
+            }
+          },
+          "armed": {
+            "name": "Uzbrojona"
+          },
+          "alarm": {
+            "name": "Alarm"
+          },
+          "bypassed": {
+            "name": "Zbypassowana"
+          },
+          "tamper": {
+            "name": "Sabotaż"
+          }
+        }
+      },
+      "tamper": {
+        "name": "Sabotaż"
+      },
+      "partition_ready": {
+        "name": "{partition} gotowa",
+        "state": {
+          "on": "Gotowa",
+          "off": "Niegotowa"
+        }
+      }
+    },
+    "switch": {
+      "bypass": {
+        "name": "Bypass {zone}"
+      }
+    },
+    "button": {
+      "sync_clock": {
+        "name": "Synchronizuj czas z HA"
+      }
+    },
+    "alarm_control_panel": {
+      "partition": {
+        "state_attributes": {
+          "ready": {
+            "name": "Gotowa"
+          },
+          "partition": {
+            "name": "Partycja"
+          }
+        }
+      }
+    },
+    "sensor": {
+      "exit_delay_1": {
+        "name": "Czas na wyjście 1"
+      },
+      "exit_delay_2": {
+        "name": "Czas na wyjście 2"
+      },
+      "entry_delay_1": {
+        "name": "Czas na wejście 1"
+      },
+      "entry_delay_2": {
+        "name": "Czas na wejście 2"
+      },
+      "bell_timeout": {
+        "name": "Czas działania syreny"
+      },
+      "ac_off_delay": {
+        "name": "Opóźnienie zgłoszenia braku AC"
+      },
+      "troubles": {
+        "name": "Usterki",
+        "state_attributes": {
+          "count": {
+            "name": "Liczba"
+          },
+          "codes": {
+            "name": "Kody"
+          },
+          "raw": {
+            "name": "Surowe dane"
+          }
+        }
+      },
+      "bell_delay": {
+        "name": "Opóźnienie syreny"
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_code": {
+      "message": "Nieprawidłowy kod"
+    },
+    "not_ready": {
+      "message": "{partition} nie jest gotowa do uzbrojenia. Otwarte zony: {zones}. Zamknij je lub zbypassuj."
+    },
+    "not_confirmed": {
+      "message": "Centrala nie potwierdziła polecenia w ciągu 10 s. Sprawdź stan centrali."
+    },
+    "control_disabled": {
+      "message": "Sterowanie tą centralą jest wyłączone (tryb tylko do odczytu)."
+    },
+    "command_failed": {
+      "message": "Polecenie do centrali nie powiodło się: {error}"
+    },
+    "bypass_disabled": {
+      "message": "Bypass zon jest wyłączony w opcjach integracji."
+    },
+    "clock_busy": {
+      "message": "Synchronizacja zegara już trwa."
+    }
+  }
+}
