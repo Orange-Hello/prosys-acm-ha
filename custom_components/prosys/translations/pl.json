@@ -101,13 +101,32 @@
         }
       },
       "tamper": {
-        "name": "Sabotaż"
+        "name": "Sabotaż",
+        "state_attributes": {
+          "tampers": {
+            "name": "Sabotaże"
+          }
+        }
       },
       "partition_ready": {
         "name": "{partition} gotowa",
         "state": {
           "on": "Gotowa",
           "off": "Niegotowa"
+        }
+      },
+      "troubles": {
+        "name": "Usterki",
+        "state_attributes": {
+          "problems": {
+            "name": "Usterki"
+          },
+          "codes": {
+            "name": "Kody"
+          },
+          "raw": {
+            "name": "Surowe dane"
+          }
         }
       }
     },
@@ -152,20 +171,6 @@
       "ac_off_delay": {
         "name": "Opóźnienie zgłoszenia braku AC"
       },
-      "troubles": {
-        "name": "Usterki",
-        "state_attributes": {
-          "count": {
-            "name": "Liczba"
-          },
-          "codes": {
-            "name": "Kody"
-          },
-          "raw": {
-            "name": "Surowe dane"
-          }
-        }
-      },
       "bell_delay": {
         "name": "Opóźnienie syreny"
       }
@@ -192,6 +197,9 @@
     },
     "clock_busy": {
       "message": "Synchronizacja zegara już trwa."
+    },
+    "clock_rejected": {
+      "message": "Centrala nie przyjęła ustawienia zegara. Spróbuj ponownie za minutę."
     }
   }
 }

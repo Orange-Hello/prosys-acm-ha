@@ -96,6 +96,22 @@ class SoapProtocolError(RuntimeError):
     """Malformed or unexpected reply from the ACM."""
 
 
+class ClockRejected(RuntimeError):
+    """The panel did not accept the clock setting (command 9): the reply carries its current
+    clock after the result byte. Seen on the RS485 bus (stage C, 4 of 4 such replies left the
+    clock unchanged); over the ACM the same reply form is assumed. Try again later."""
+
+
+def clock_set_accepted(reply: "Reply") -> bool | None:
+    """Result of command 9: True = accepted (data 01), False = rejected (data 01 + 7 bytes of
+    the panel clock: minute, hour, day, month, day of week, year LE), None = other form."""
+    if reply.data == bytes([0x01]):
+        return True
+    if len(reply.data) == 8 and reply.data[:1] == bytes([0x01]):
+        return False
+    return None
+
+
 class InvalidAccessCode(PermissionError):
     """The panel rejected the remote access code: reply type 0x09 with error 0x0a to a user
     command. Not retried. The Remote ID is NOT verified by the ACM/panel (any value

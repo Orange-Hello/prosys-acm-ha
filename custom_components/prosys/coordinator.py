@@ -32,7 +32,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .acm.panel import ImplausibleTimers, Panel, PanelInfo, PanelState, configuration_key
-from .acm.soap import InvalidAccessCode
+from .acm.soap import ClockRejected, InvalidAccessCode
 from .acm.status import Troubles
 from .const import (
     CLOCK_SYNC_COOLDOWN_S,
@@ -232,6 +232,9 @@ class ProsysCoordinator(DataUpdateCoordinator[ProsysData]):
 
         try:
             await self.hass.async_add_executor_job(run)
+        except ClockRejected as err:
+            raise HomeAssistantError(translation_domain=DOMAIN,
+                                     translation_key="clock_rejected") from err
         except Exception as err:  # noqa: BLE001
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="command_failed",
                                      translation_placeholders={"error": str(err)}) from err

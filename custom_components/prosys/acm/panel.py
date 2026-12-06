@@ -34,7 +34,9 @@ from .soap import (
     CMD_ZONE_PARTITION,
     CMD_ZONE_STATUS,
     AcmSoapClient,
+    ClockRejected,
     SoapProtocolError,
+    clock_set_accepted,
 )
 from .status import (
     SystemState,
@@ -254,6 +256,9 @@ def _chunks(data: bytes, size: int) -> list[bytes]:
 
 VERSION_RE = re.compile(rb"^\x01[RU]P\d{3}-")
 ZONE_BLOCK_PARAMS = bytes([0x00, 0x08])
+# The ACM returns at most 120 zones for command 19 (ProSYS 128): a first parameter byte of
+# exactly 120 (0x78) gives a 16 B block, any other value zones 1-120 [fact]; that the block
+# holds zones 121-128 is a [hypothesis] (no zone above 120 tested).
 
 
 class Panel:
@@ -269,6 +274,7 @@ class Panel:
         self.client = client
         self.info: PanelInfo | None = None
         self._lengths: dict[int, int] = {}
+        self._zone_page: tuple[bytes, int] | None = None   # (params, reply length) of zones > 120
         self.timers_implausible = False   # set once: timers are then never read again
 
     def _read(self, cmd: int, params: bytes = b"", *, strict: bool = True,
@@ -314,6 +320,20 @@ class Panel:
         self._read(CMD_TROUBLES)
 
         zone_count = min(model.zones, len(types), len(parts_of_zone), len(flags))
+        present = [i for i in range(zone_count) if types[i] != 0 and not flags[i] & ZONE_NOT_PRESENT]
+        self._zone_page = None
+        if present and present[-1] >= zone_capacity and zone_capacity < 256:
+            params = bytes([zone_capacity, 0x08])
+            size = 1 + 2 * (zone_count - zone_capacity)
+            try:
+                self._read(CMD_ZONE_STATUS, params, valid=lambda d: len(d) == size)
+            except SoapProtocolError as err:
+                limitations.append(f"zones above {zone_capacity}: second zone block not read ({err})")
+            else:
+                self._zone_page = (params, size)
+                limitations.append(f"zones above {zone_capacity}: second zone block, status bits "
+                                   "by analogy (not verified)")
+                zone_capacity = zone_count
         zones = []
         for i in range(zone_count):
             if types[i] == 0 or flags[i] & ZONE_NOT_PRESENT:
@@ -391,6 +411,9 @@ class Panel:
         info = self._info()
         system = decode_system_block(self._read(CMD_SYSTEM_STATUS)[1:], info.model.partitions)
         block = self._read(CMD_ZONE_STATUS, ZONE_BLOCK_PARAMS)[1:]
+        if self._zone_page is not None:
+            params, size = self._zone_page
+            block += self._read(CMD_ZONE_STATUS, params, valid=lambda d: len(d) == size)[1:]
         decoded = decode_zone_block(block, info.model.zones)
         wanted = {z.number for z in info.zones}
         return PanelState(system=system, zones={z.number: z for z in decoded if z.number in wanted})
@@ -436,7 +459,13 @@ class Panel:
                    for z in self._info().zones)
 
     def set_clock(self, t: dt.datetime | None = None) -> None:
-        self.client.set_clock(t or dt.datetime.now())
+        """Set the panel clock (minute resolution). Raises ClockRejected when the panel's reply
+        says the setting was not accepted (the caller may try again later)."""
+        reply = self.client.set_clock(t or dt.datetime.now())
+        if clock_set_accepted(reply) is False:
+            d = reply.data[1:]
+            raise ClockRejected(f"panel rejected the clock setting (panel clock "
+                                f"{d[2]:02d}.{d[3]:02d}.{d[5] | d[6] << 8} {d[1]:02d}:{d[0]:02d})")
 
     # --- helpers --------------------------------------------------------------------------
     def _info(self) -> PanelInfo:

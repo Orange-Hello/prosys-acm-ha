@@ -101,13 +101,32 @@
         }
       },
       "tamper": {
-        "name": "Tamper"
+        "name": "Tamper",
+        "state_attributes": {
+          "tampers": {
+            "name": "Tampers"
+          }
+        }
       },
       "partition_ready": {
         "name": "{partition} ready",
         "state": {
           "on": "Ready",
           "off": "Not ready"
+        }
+      },
+      "troubles": {
+        "name": "Troubles",
+        "state_attributes": {
+          "problems": {
+            "name": "Problems"
+          },
+          "codes": {
+            "name": "Codes"
+          },
+          "raw": {
+            "name": "Raw data"
+          }
         }
       }
     },
@@ -152,20 +171,6 @@
       "ac_off_delay": {
         "name": "AC loss report delay"
       },
-      "troubles": {
-        "name": "Troubles",
-        "state_attributes": {
-          "count": {
-            "name": "Count"
-          },
-          "codes": {
-            "name": "Codes"
-          },
-          "raw": {
-            "name": "Raw data"
-          }
-        }
-      },
       "bell_delay": {
         "name": "Siren delay"
       }
@@ -192,6 +197,9 @@
     },
     "clock_busy": {
       "message": "Clock synchronisation is already in progress."
+    },
+    "clock_rejected": {
+      "message": "The panel did not accept the clock setting. Try again in a minute."
     }
   }
 }

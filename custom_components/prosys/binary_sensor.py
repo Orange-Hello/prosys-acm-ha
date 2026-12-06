@@ -20,6 +20,7 @@ from .acm.status import device_troubles
 from .const import DOMAIN
 from .coordinator import ProsysCoordinator, ProsysData
 from .entity import ProsysEntity
+from .troubles import active_troubles, is_tamper, names_for, trouble_label
 
 # replaced by the "Troubles" sensor (details) and the single "Tamper" sensor
 REMOVED_KEYS = ("accessory_trouble", "box_tamper", "siren_tamper", "clock_not_set", "siren_trouble")
@@ -62,6 +63,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ProsysConfigEntry,
     entities: list[BinarySensorEntity] = [ProsysZone(coordinator, z) for z in coordinator.info.zones]
     entities += [ProsysPartitionReady(coordinator, p) for p in coordinator.info.partitions]
     entities += [ProsysSystemSensor(coordinator, d) for d in SYSTEM_SENSORS]
+    entities.append(ProsysTroubles(coordinator))
     async_add_entities(entities)
 
 
@@ -102,6 +104,49 @@ class ProsysSystemSensor(ProsysEntity, BinarySensorEntity):
     @property
     def is_on(self) -> bool | None:
         return self.entity_description.value(self.coordinator.data)
+
+    @property
+    def extra_state_attributes(self) -> dict | None:
+        if self.entity_description.key != "tamper":
+            return None
+        return {"tampers": _labels(self, is_tamper)}
+
+
+def _labels(entity: ProsysEntity, keep: Callable[[str], bool]) -> list[str]:
+    """Texts of the active troubles/tampers selected by keep(), in the HA language."""
+    data = entity.coordinator.data
+    if data is None:
+        return []
+    names = names_for(entity.hass.config.language if entity.hass else None)
+    zones = {z.number: z.label for z in entity.coordinator.info.zones}
+    return [trouble_label(k, names, zones) for k in active_troubles(data) if keep(k)]
+
+
+class ProsysTroubles(ProsysEntity, BinarySensorEntity):
+    """On = any trouble or tamper; list of texts in the "problems" attribute."""
+
+    _attr_device_class = BinarySensorDeviceClass.PROBLEM
+    _attr_translation_key = "troubles"
+
+    def __init__(self, coordinator: ProsysCoordinator) -> None:
+        super().__init__(coordinator, "troubles")
+
+    @property
+    def is_on(self) -> bool | None:
+        data = self.coordinator.data
+        if data is None or data.troubles is None:
+            return None
+        return bool(active_troubles(data))
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        data = self.coordinator.data
+        if data is None:
+            return {}
+        attrs: dict = {"problems": _labels(self, lambda k: True), "codes": active_troubles(data)}
+        if data.troubles is not None:
+            attrs["raw"] = data.troubles.raw.hex(" ")
+        return attrs
 
 
 class ProsysPartitionReady(ProsysEntity, BinarySensorEntity):
