@@ -30,7 +30,7 @@ The user interface of the integration is available in English and Polish (follow
 ACM IP address, web-services port (default 3000, as set in the ACM), **Remote ID** and **remote access code** (4 digits each, from the ACM configuration). Optionally a code that Home Assistant asks for before arming/disarming. If the access code is changed in the panel, Home Assistant asks for the new one (re-authentication).
 
 ### Entities
-One device per panel. Entity IDs depend on the device name: the examples below use `binary_sensor.prosys_trouble`; check yours under Settings → Entities.
+One device per panel. 
 
 | Entity | State | Attributes |
 |---|---|---|
@@ -58,6 +58,8 @@ Tamper sensor:
 - `codes`: stable keys, e.g. `box_tamper`, `bell_tamper`, `zone_tamper:5`, `keypad_tamper:1`, `zone_expander_tamper:1`, `power_supply_tamper:1`
 
 Troubles and bus accessory tampers are read every ~30 s, everything else every status cycle (3 s).
+
+Entity IDs depend on the device name: the examples below use `binary_sensor.prosys_trouble`; check yours under Settings → Entities.
 
 Markdown card with the current list:
 ```yaml
