@@ -105,6 +105,20 @@
         "state_attributes": {
           "tampers": {
             "name": "Tampers"
+          },
+          "codes": {
+            "name": "Codes"
+          }
+        }
+      },
+      "alarm": {
+        "name": "Alarm",
+        "state_attributes": {
+          "partitions": {
+            "name": "Partitions"
+          },
+          "zones": {
+            "name": "Zones"
           }
         }
       },
@@ -116,10 +130,10 @@
         }
       },
       "troubles": {
-        "name": "Troubles",
+        "name": "Trouble",
         "state_attributes": {
-          "problems": {
-            "name": "Problems"
+          "troubles": {
+            "name": "Troubles"
           },
           "codes": {
             "name": "Codes"

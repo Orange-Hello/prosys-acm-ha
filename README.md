@@ -11,9 +11,10 @@ Verified on ProSYS 16 (firmware 7.31) and ProSYS 128 (firmware 7.31). ProSYS 40 
 ### Features
 - Alarm panel per partition: arm away, arm home (stay), disarm, alarm, exit delay. "Arm home" is offered only for partitions with interior zones (types 06-10) or an Entry Follower + Stay zone (20); elsewhere Stay would arm exactly like away.
 - Zone sensors with armed / alarm / bypassed attributes, zone bypass switches
-- Troubles (one problem binary sensor, on while any trouble or tamper is active; the texts are listed in the `problems` attribute): AC power, battery low, clock not set, siren trouble, communication and other troubles of bus accessories (keypads, zone expanders, power supplies), e.g. "Keypad 02: communication trouble", and all tampers
-- Tamper (one sensor): panel box, siren, any zone, any bus accessory (keypad, zone expander, power supply); active tampers listed in the `tampers` attribute
+- Trouble (one problem binary sensor, on while any trouble is active; the texts are listed in the `troubles` attribute): AC power, battery low, clock not set, siren trouble, communication and other troubles of bus accessories (keypads, zone expanders, power supplies), e.g. "Keypad 02: communication trouble"
+- Tamper (one sensor): panel box, siren, any zone, any bus accessory (keypad, zone expander, power supply); active tampers listed in the `tampers` attribute (tampers are not reported by the Trouble sensor)
 - Siren active (separate sensor)
+- Alarm (one safety sensor: alarm in any partition, held until disarm)
 - Panel clock: button and optional automatic sync with Home Assistant time
 - Zones, partitions, names and zone types are read from the panel during setup
 - **Read-only by default**: control (arming, clock) must be enabled explicitly; zone bypass needs a second, separate opt-in
@@ -29,35 +30,40 @@ The user interface of the integration is available in English and Polish (follow
 ACM IP address, web-services port (default 3000, as set in the ACM), **Remote ID** and **remote access code** (4 digits each, from the ACM configuration). Optionally a code that Home Assistant asks for before arming/disarming. If the access code is changed in the panel, Home Assistant asks for the new one (re-authentication).
 
 ### Entities
-One device per panel. Entity IDs depend on the device name: the examples below use `binary_sensor.prosys_troubles`; check yours under Settings → Entities.
+One device per panel. Entity IDs depend on the device name: the examples below use `binary_sensor.prosys_trouble`; check yours under Settings → Entities.
 
 | Entity | State | Attributes |
 |---|---|---|
 | Alarm panel, one per partition (partition name from the panel) | disarmed, arming (exit delay), armed away, armed home, pending (entry delay: an armed entry/exit zone is open), triggered | `ready` (partition ready to arm), `partition` (number) |
 | Zone, one per zone (zone name from the panel; binary sensor, device class motion: change it per zone in Home Assistant for doors and windows) | on = zone open | `zone`, `partition`, `zone_type` (`unused`, `exit_entry_1`, `exit_entry_2`, `exit_open_entry`, `entry_follower`, `instant`, `interior_exit_entry_1`, `interior_exit_entry_2`, other types as `type_N`), `armed`, `alarm` (alarm memory until disarm), `bypassed`, `tamper` |
 | &lt;partition&gt; ready | Ready / Not ready | - |
-| Troubles (device class problem) | on = any trouble or tamper is active | `problems`, `codes`, `raw` (see below) |
-| Tamper (device class tamper) | on = panel box, siren, zone or bus accessory tamper | `tampers` (see below) |
+| Trouble (device class problem) | on = any trouble is active (tampers excluded) | `troubles`, `codes`, `raw` (see below) |
+| Tamper (device class tamper) | on = panel box, siren, zone or bus accessory tamper | `tampers`, `codes` (see below) |
 | AC power (device class power) | on = mains power present | - |
 | Battery (device class battery) | on = low battery | - |
+| Alarm (device class safety) | on = alarm in any partition (held by the panel until disarm) | `partitions`, `zones` (names of the partitions and zones in alarm) |
 | Siren active | on = siren output active (also when no siren is connected) | - |
 | Exit delay 1/2, Entry delay 1/2, Siren timeout, Siren delay, AC loss report delay (diagnostic) | value from the panel configuration, read when the panel connects | - |
 | Bypass &lt;zone&gt; (switch, configuration; only with control and the bypass opt-in) | on = zone bypassed | - |
 | Sync time with HA (button, configuration; only with control and automatic clock sync off) | - | - |
 
 #### Troubles and tampers
-- `problems`: texts in the Home Assistant language, e.g. `["AC power loss", "Keypad 02: communication trouble"]`
-- `codes`: the same as stable keys for automations (independent of the language), e.g. `ac_loss`, `low_battery`, `clock_not_set`, `bell` (siren trouble), `keypad_comm:2`, `zone_expander_tamper:1`, `box_tamper`, `bell_tamper`, `zone_tamper:5`
+Trouble sensor:
+- `troubles`: texts in the Home Assistant language, e.g. `["AC power loss", "Keypad 02: communication trouble"]`
+- `codes`: the same as stable keys for automations (independent of the language), e.g. `ac_loss`, `low_battery`, `clock_not_set`, `bell` (siren trouble), `bus_accessory`, `keypad_comm:2`, `zone_expander_comm:1`, `power_supply_comm:1`
 - `raw`: panel reply (diagnostics, useful in bug reports)
-- `tampers` (Tamper sensor): texts of the active tampers, e.g. `["Box tamper", "Tamper: Garage door"]`
 
-Troubles are read every ~30 s, everything else every status cycle (3 s).
+Tamper sensor:
+- `tampers`: texts of the active tampers, e.g. `["Box tamper", "Tamper: Garage door"]`
+- `codes`: stable keys, e.g. `box_tamper`, `bell_tamper`, `zone_tamper:5`, `keypad_tamper:1`, `zone_expander_tamper:1`, `power_supply_tamper:1`
+
+Troubles and bus accessory tampers are read every ~30 s, everything else every status cycle (3 s).
 
 Markdown card with the current list:
 ```yaml
 type: markdown
 content: >
-  {% set p = state_attr('binary_sensor.prosys_troubles', 'problems') or [] %}
+  {% set p = state_attr('binary_sensor.prosys_trouble', 'troubles') or [] %}
   {{ p | join('<br>') if p else 'No trouble' }}
 ```
 
@@ -65,15 +71,15 @@ Notification with the details:
 ```yaml
 triggers:
   - trigger: state
-    entity_id: binary_sensor.prosys_troubles
+    entity_id: binary_sensor.prosys_trouble
     to: "on"
 actions:
   - action: notify.notify
     data:
-      message: "{{ state_attr(trigger.entity_id, 'problems') | join(', ') }}"
+      message: "{{ state_attr(trigger.entity_id, 'troubles') | join(', ') }}"
 ```
 
-Condition on one trouble: `{{ 'ac_loss' in (state_attr('binary_sensor.prosys_troubles', 'codes') or []) }}`
+Condition on one trouble: `{{ 'ac_loss' in (state_attr('binary_sensor.prosys_trouble', 'codes') or []) }}`
 
 ### ProSYS 40 (not tested on hardware)
 The ProSYS 40 has not been tested. It uses the same ACM, protocol and firmware family (7.x) as the tested ProSYS 16 and 128, and the integration takes the number of partitions and zones from the panel replies, so status, zones, troubles, tampers, arming, bypass and clock are expected to work.

@@ -63,6 +63,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ProsysConfigEntry,
     entities: list[BinarySensorEntity] = [ProsysZone(coordinator, z) for z in coordinator.info.zones]
     entities += [ProsysPartitionReady(coordinator, p) for p in coordinator.info.partitions]
     entities += [ProsysSystemSensor(coordinator, d) for d in SYSTEM_SENSORS]
+    entities.append(ProsysAlarm(coordinator))
     entities.append(ProsysTroubles(coordinator))
     async_add_entities(entities)
 
@@ -109,7 +110,9 @@ class ProsysSystemSensor(ProsysEntity, BinarySensorEntity):
     def extra_state_attributes(self) -> dict | None:
         if self.entity_description.key != "tamper":
             return None
-        return {"tampers": _labels(self, is_tamper)}
+        data = self.coordinator.data
+        codes = [] if data is None else [k for k in active_troubles(data) if is_tamper(k)]
+        return {"tampers": _labels(self, is_tamper), "codes": codes}
 
 
 def _labels(entity: ProsysEntity, keep: Callable[[str], bool]) -> list[str]:
@@ -122,8 +125,16 @@ def _labels(entity: ProsysEntity, keep: Callable[[str], bool]) -> list[str]:
     return [trouble_label(k, names, zones) for k in active_troubles(data) if keep(k)]
 
 
+def _not_tamper(key: str) -> bool:
+    return not is_tamper(key)
+
+
+def _trouble_codes(data: ProsysData) -> list[str]:
+    return [k for k in active_troubles(data) if not is_tamper(k)]
+
+
 class ProsysTroubles(ProsysEntity, BinarySensorEntity):
-    """On = any trouble or tamper; list of texts in the "problems" attribute."""
+    """On = any trouble (tampers excluded: see the Tamper sensor); texts in the "troubles" attribute."""
 
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
     _attr_translation_key = "troubles"
@@ -136,17 +147,44 @@ class ProsysTroubles(ProsysEntity, BinarySensorEntity):
         data = self.coordinator.data
         if data is None or data.troubles is None:
             return None
-        return bool(active_troubles(data))
+        return bool(_trouble_codes(data))
 
     @property
     def extra_state_attributes(self) -> dict:
         data = self.coordinator.data
         if data is None:
             return {}
-        attrs: dict = {"problems": _labels(self, lambda k: True), "codes": active_troubles(data)}
+        attrs: dict = {"troubles": _labels(self, _not_tamper), "codes": _trouble_codes(data)}
         if data.troubles is not None:
             attrs["raw"] = data.troubles.raw.hex(" ")
         return attrs
+
+
+class ProsysAlarm(ProsysEntity, BinarySensorEntity):
+    """On = alarm in any partition (partition alarm bit, held by the panel until disarm).
+    Partitions and zones in alarm are listed in the attributes."""
+
+    _attr_device_class = BinarySensorDeviceClass.SAFETY
+    _attr_translation_key = "alarm"
+
+    def __init__(self, coordinator: ProsysCoordinator) -> None:
+        super().__init__(coordinator, "alarm")
+
+    def _alarm_partitions(self) -> list[PartitionInfo]:
+        parts = self.coordinator.data.state.system.partitions
+        return [p for p in self.coordinator.info.partitions
+                if p.number <= len(parts) and parts[p.number - 1].alarm]
+
+    @property
+    def is_on(self) -> bool | None:
+        return bool(self._alarm_partitions())
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        zones = self.coordinator.data.state.zones
+        return {"partitions": [p.label for p in self._alarm_partitions()],
+                "zones": [z.label for z in self.coordinator.info.zones
+                          if (s := zones.get(z.number)) is not None and s.alarm]}
 
 
 class ProsysPartitionReady(ProsysEntity, BinarySensorEntity):

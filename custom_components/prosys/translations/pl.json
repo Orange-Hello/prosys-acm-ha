@@ -105,6 +105,20 @@
         "state_attributes": {
           "tampers": {
             "name": "Sabotaże"
+          },
+          "codes": {
+            "name": "Kody"
+          }
+        }
+      },
+      "alarm": {
+        "name": "Alarm",
+        "state_attributes": {
+          "partitions": {
+            "name": "Partycje"
+          },
+          "zones": {
+            "name": "Zony"
           }
         }
       },
@@ -116,10 +130,10 @@
         }
       },
       "troubles": {
-        "name": "Usterki",
+        "name": "Problem",
         "state_attributes": {
-          "problems": {
-            "name": "Usterki"
+          "troubles": {
+            "name": "Problemy"
           },
           "codes": {
             "name": "Kody"
